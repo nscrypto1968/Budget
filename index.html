@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Budget Tracker Pro" />
+  <title>Budget Tracker Pro</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="vendor/xlsx.full.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="splashScreen" class="splash-screen" aria-hidden="true">
+    <div class="splash-content">
+      <div class="splash-logo-wrap">
+        <img src="icons/icon-192.png" alt="Budget Tracker Pro" class="splash-logo" />
+      </div>
+      <h2>Budget Tracker Pro</h2>
+      <p>Loading your dashboard, budgets, and reminders...</p>
+      <div class="splash-progress"><span></span></div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar card glass">
+      <div>
+        <p class="eyebrow">Offline-first • Mobile friendly • Permanent local storage</p>
+        <h1>Budget Tracker Pro</h1>
+        <p class="subtext">Track income, expenses, cash, budgets, goals, bills, assets, loans, and reports in one place.</p>
+      </div>
+      <div class="top-actions">
+        <button id="installAppBtn" class="primary-btn" type="button">📲 Install App</button>
+        <button id="themeToggle" class="secondary-btn" type="button">🌙 Toggle theme</button>
+        <button id="openSettingsBtn" class="primary-btn" type="button">Data & Backup</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs card glass" id="navTabs">
+      <button class="nav-tab active" data-section="dashboard">Dashboard</button>
+      <button class="nav-tab" data-section="transactions">Transactions</button>
+      <button class="nav-tab" data-section="cashbook">Cash Book</button>
+      <button class="nav-tab" data-section="budgets">Budgets</button>
+      <button class="nav-tab" data-section="goals">Goals</button>
+      <button class="nav-tab" data-section="bills">Bills & Recurring</button>
+      <button class="nav-tab" data-section="assets">Assets & Loans</button>
+      <button class="nav-tab" data-section="reports">Reports</button>
+      <button class="nav-tab" data-section="settings">Settings</button>
+    </nav>
+
+    <main>
+      <section id="section-dashboard" class="section active">
+        <div id="alertStrip" class="alert-strip"></div>
+        <div id="dashboardCards" class="stats-grid"></div>
+
+        <div class="two-column">
+          <div class="card">
+            <div class="section-header">
+              <h2>Spending by Category</h2>
+              <span class="small-label">This month</span>
+            </div>
+            <canvas id="expensePieChart" width="600" height="320"></canvas>
+          </div>
+          <div class="card">
+            <div class="section-header">
+              <h2>Cash Flow Trend</h2>
+              <span class="small-label">Last 6 months</span>
+            </div>
+            <canvas id="cashflowBarChart" width="600" height="320"></canvas>
+          </div>
+        </div>
+
+        <div class="two-column">
+          <div class="card">
+            <div class="section-header">
+              <h2>Upcoming Bills</h2>
+              <span class="small-label">Next 14 days</span>
+            </div>
+            <div id="upcomingBills"></div>
+          </div>
+          <div class="card">
+            <div class="section-header">
+              <h2>AI Spending Insights</h2>
+              <span class="small-label">Rule-based smart tips</span>
+            </div>
+            <div id="aiInsights"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-transactions" class="section">
+        <div class="card">
+          <div class="section-header">
+            <h2>Add / Edit Transaction</h2>
+            <span class="small-label">Income, expense, transfer, recurring, receipt attachment</span>
+          </div>
+          <form id="transactionForm" class="form-grid">
+            <input type="hidden" name="transactionId" />
+            <label>
+              <span>Type</span>
+              <select name="type" id="transactionTypeSelect">
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+                <option value="transfer">Transfer</option>
+              </select>
+            </label>
+            <label>
+              <span>Title / Merchant</span>
+              <input name="title" type="text" placeholder="Groceries, Salary, Fuel..." required />
+            </label>
+            <label>
+              <span>Amount</span>
+              <input name="amount" type="number" min="0" step="0.01" required />
+            </label>
+            <label>
+              <span>Category</span>
+              <select name="categoryId" id="transactionCategorySelect"></select>
+            </label>
+            <label>
+              <span>Account</span>
+              <select name="accountId" id="transactionAccountSelect"></select>
+            </label>
+            <label id="toAccountField" class="hidden-field">
+              <span>Transfer To</span>
+              <select name="toAccountId" id="transactionToAccountSelect"></select>
+            </label>
+            <label>
+              <span>Payment Method</span>
+              <select name="paymentMethod" id="transactionPaymentMethod">
+                <option>Cash</option>
+                <option>UPI</option>
+                <option>Debit Card</option>
+                <option>Credit Card</option>
+                <option>Net Banking</option>
+                <option>Wallet</option>
+              </select>
+            </label>
+            <label>
+              <span>Date</span>
+              <input name="date" type="date" required />
+            </label>
+            <label>
+              <span>Tags</span>
+              <input name="tags" type="text" placeholder="office, urgent, family" />
+            </label>
+            <label class="full-span">
+              <span>Notes</span>
+              <textarea name="notes" rows="3" placeholder="Optional notes"></textarea>
+            </label>
+            <label>
+              <span>Receipt</span>
+              <input name="receipt" id="transactionReceiptInput" type="file" accept="image/*" />
+            </label>
+            <label class="checkbox-row">
+              <input id="saveRecurringCheckbox" name="saveRecurring" type="checkbox" />
+              <span>Save this as recurring template</span>
+            </label>
+            <label id="recurringFrequencyField" class="hidden-field">
+              <span>Frequency</span>
+              <select name="frequency">
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly" selected>Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </label>
+            <div class="form-actions full-span">
+              <button type="submit" class="primary-btn">Save Transaction</button>
+              <button type="button" id="transactionCancelBtn" class="secondary-btn hidden">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h2>Search & Filters</h2>
+            <div class="toolbar-inline">
+              <button id="bulkDeleteBtn" class="danger-btn" type="button">Delete Selected</button>
+              <button id="clearFiltersBtn" class="secondary-btn" type="button">Clear Filters</button>
+            </div>
+          </div>
+          <div class="filters-grid">
+            <label><span>Search</span><input id="searchInput" type="search" placeholder="Search title, notes, tags" /></label>
+            <label><span>Type</span><select id="filterType"><option value="">All</option><option value="income">Income</option><option value="expense">Expense</option><option value="transfer">Transfer</option></select></label>
+            <label><span>Category</span><select id="filterCategory"><option value="">All</option></select></label>
+            <label><span>Payment</span><select id="filterPayment"><option value="">All</option><option>Cash</option><option>UPI</option><option>Debit Card</option><option>Credit Card</option><option>Net Banking</option><option>Wallet</option></select></label>
+            <label><span>Account</span><select id="filterAccount"><option value="">All</option></select></label>
+            <label><span>From</span><input id="filterStart" type="date" /></label>
+            <label><span>To</span><input id="filterEnd" type="date" /></label>
+            <label><span>Sort</span><select id="sortTransactions"><option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option><option value="amount-desc">Highest amount</option><option value="amount-asc">Lowest amount</option></select></label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><input id="selectAllTransactions" type="checkbox" /></th>
+                  <th>Date</th>
+                  <th>Title</th>
+                  <th>Type</th>
+                  <th>Category</th>
+                  <th>Account</th>
+                  <th>Payment</th>
+                  <th>Amount</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="transactionsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-cashbook" class="section">
+        <div class="stats-grid" id="cashSummaryCards"></div>
+        <div class="two-column">
+          <div class="card">
+            <div class="section-header">
+              <h2>Quick Cash Entry</h2>
+              <span class="small-label">Only cash transactions are recorded here</span>
+            </div>
+            <form id="cashForm" class="form-grid compact-grid">
+              <label><span>Type</span><select name="type" id="cashTypeSelect"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+              <label><span>Title</span><input name="title" type="text" required placeholder="Cash purchase / cash received" /></label>
+              <label><span>Amount</span><input name="amount" type="number" min="0" step="0.01" required /></label>
+              <label><span>Category</span><select name="categoryId" id="cashCategorySelect"></select></label>
+              <label><span>Date</span><input name="date" type="date" required /></label>
+              <label class="full-span"><span>Notes</span><textarea name="notes" rows="2" placeholder="Optional"></textarea></label>
+              <div class="form-actions full-span">
+                <button type="submit" class="primary-btn">Add Cash Transaction</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="section-header">
+              <h2>Cash Transactions</h2>
+              <span class="small-label">Filtered cash-only ledger</span>
+            </div>
+            <div class="table-wrap compact-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="cashTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-budgets" class="section">
+        <div class="card">
+          <div class="section-header">
+            <h2>Budget Planner</h2>
+            <span class="small-label">Monthly and category-wise budgets</span>
+          </div>
+          <form id="budgetForm" class="form-grid compact-grid">
+            <label><span>Month</span><input name="month" type="month" required /></label>
+            <label><span>Category</span><select name="categoryId" id="budgetCategorySelect"></select></label>
+            <label><span>Limit</span><input name="limit" type="number" min="0" step="0.01" required /></label>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Save Budget</button>
+            </div>
+          </form>
+        </div>
+        <div id="budgetCards" class="grid-list"></div>
+      </section>
+
+      <section id="section-goals" class="section">
+        <div class="card">
+          <div class="section-header">
+            <h2>Savings Goals</h2>
+            <span class="small-label">Emergency fund, vacation, retirement and more</span>
+          </div>
+          <form id="goalForm" class="form-grid compact-grid">
+            <input type="hidden" name="goalId" />
+            <label><span>Goal Name</span><input name="name" type="text" required placeholder="Emergency Fund" /></label>
+            <label><span>Target Amount</span><input name="target" type="number" min="0" step="0.01" required /></label>
+            <label><span>Current Progress</span><input name="current" type="number" min="0" step="0.01" required /></label>
+            <label><span>Target Date</span><input name="targetDate" type="date" /></label>
+            <label><span>Color</span><input name="color" type="color" value="#60a5fa" /></label>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Save Goal</button>
+              <button type="button" id="goalCancelBtn" class="secondary-btn hidden">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+        <div id="goalCards" class="grid-list"></div>
+      </section>
+
+      <section id="section-bills" class="section">
+        <div class="two-column">
+          <div class="card">
+            <div class="section-header">
+              <h2>Bill Reminder System</h2>
+              <span class="small-label">Upcoming due dates and repeating bills</span>
+            </div>
+            <form id="billForm" class="form-grid compact-grid">
+              <label><span>Bill Name</span><input name="name" type="text" required placeholder="Electricity Bill" /></label>
+              <label><span>Amount</span><input name="amount" type="number" min="0" step="0.01" required /></label>
+              <label><span>Due Date</span><input name="dueDate" type="date" required /></label>
+              <label><span>Repeat</span><select name="frequency"><option value="none">One-time</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label>
+              <div class="form-actions"><button class="primary-btn" type="submit">Save Bill</button></div>
+            </form>
+            <div id="billList" class="list-stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <h2>Recurring Transactions</h2>
+              <span class="small-label">Auto-create salary, rent, SIP, EMI, subscriptions</span>
+            </div>
+            <form id="recurringForm" class="form-grid compact-grid">
+              <label><span>Title</span><input name="title" type="text" required placeholder="Salary / Rent / SIP" /></label>
+              <label><span>Type</span><select name="type" id="recurringTypeSelect"><option value="income">Income</option><option value="expense">Expense</option><option value="transfer">Transfer</option></select></label>
+              <label><span>Amount</span><input name="amount" type="number" min="0" step="0.01" required /></label>
+              <label><span>Category</span><select name="categoryId" id="recurringCategorySelect"></select></label>
+              <label><span>Account</span><select name="accountId" id="recurringAccountSelect"></select></label>
+              <label id="recurringToAccountField" class="hidden-field"><span>Transfer To</span><select name="toAccountId" id="recurringToAccountSelect"></select></label>
+              <label><span>Payment</span><select name="paymentMethod"><option>Cash</option><option>UPI</option><option>Debit Card</option><option>Credit Card</option><option>Net Banking</option><option>Wallet</option></select></label>
+              <label><span>Next Date</span><input name="nextDate" type="date" required /></label>
+              <label><span>Frequency</span><select name="frequency"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label>
+              <div class="form-actions"><button class="primary-btn" type="submit">Save Recurring</button></div>
+            </form>
+            <div id="recurringList" class="list-stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-assets" class="section">
+        <div class="two-column">
+          <div class="card">
+            <div class="section-header">
+              <h2>Investment Tracking</h2>
+              <span class="small-label">Stocks, mutual funds, ETFs, FD, gold, crypto</span>
+            </div>
+            <form id="assetForm" class="form-grid compact-grid">
+              <label><span>Asset Name</span><input name="name" type="text" required placeholder="Nifty Index Fund" /></label>
+              <label><span>Type</span><select name="type"><option>Stocks</option><option>Mutual Funds</option><option>SIPs</option><option>ETFs</option><option>Fixed Deposits</option><option>Gold</option><option>Crypto</option></select></label>
+              <label><span>Invested Amount</span><input name="investedAmount" type="number" min="0" step="0.01" required /></label>
+              <label><span>Current Value</span><input name="currentValue" type="number" min="0" step="0.01" required /></label>
+              <div class="form-actions"><button class="primary-btn" type="submit">Save Asset</button></div>
+            </form>
+            <div id="assetList" class="list-stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <h2>Loan & EMI Tracker</h2>
+              <span class="small-label">Outstanding balance, EMI amount, due date</span>
+            </div>
+            <form id="loanForm" class="form-grid compact-grid">
+              <label><span>Loan Name</span><input name="name" type="text" required placeholder="Car Loan" /></label>
+              <label><span>Type</span><select name="type"><option>Home Loan</option><option>Car Loan</option><option>Personal Loan</option><option>Credit Card EMI</option></select></label>
+              <label><span>EMI Amount</span><input name="emiAmount" type="number" min="0" step="0.01" required /></label>
+              <label><span>Due Date</span><input name="dueDate" type="date" required /></label>
+              <label><span>Remaining Balance</span><input name="remainingBalance" type="number" min="0" step="0.01" required /></label>
+              <label><span>Interest Paid</span><input name="interestPaid" type="number" min="0" step="0.01" value="0" /></label>
+              <div class="form-actions"><button class="primary-btn" type="submit">Save Loan</button></div>
+            </form>
+            <div id="loanList" class="list-stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-reports" class="section">
+        <div id="reportSummaryCards" class="stats-grid"></div>
+        <div class="two-column">
+          <div class="card">
+            <div class="section-header">
+              <h2>Report Category Breakdown</h2>
+              <button class="secondary-btn" id="printReportBtn" type="button">Print / Save PDF</button>
+            </div>
+            <canvas id="reportCategoryChart" width="600" height="320"></canvas>
+          </div>
+          <div class="card">
+            <div class="section-header">
+              <h2>Monthly Comparison</h2>
+              <span class="small-label">Income vs expenses</span>
+            </div>
+            <canvas id="reportTrendChart" width="600" height="320"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-header">
+            <h2>6-Month Comparison Table</h2>
+            <span class="small-label">Monthly reports</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Income</th>
+                  <th>Expense</th>
+                  <th>Savings</th>
+                  <th>Savings Rate</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyComparisonBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-settings" class="section">
+        <div class="two-column">
+          <div class="card">
+            <div class="section-header">
+              <h2>Custom Categories</h2>
+              <span class="small-label">Create, edit, delete with icon and color</span>
+            </div>
+            <form id="categoryForm" class="form-grid compact-grid">
+              <label><span>Name</span><input name="name" type="text" required placeholder="Pets / Side Hustle" /></label>
+              <label><span>Type</span><select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+              <label><span>Icon</span><input name="icon" type="text" maxlength="4" placeholder="🐾" /></label>
+              <label><span>Color</span><input name="color" type="color" value="#8b5cf6" /></label>
+              <div class="form-actions"><button class="primary-btn" type="submit">Add Category</button></div>
+            </form>
+            <div id="categoryList" class="list-stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <h2>Accounts & Wallets</h2>
+              <span class="small-label">Cash wallet, bank accounts, cards</span>
+            </div>
+            <form id="accountForm" class="form-grid compact-grid">
+              <label><span>Name</span><input name="name" type="text" required placeholder="Cash Wallet / Savings Account" /></label>
+              <label><span>Type</span><select name="type"><option value="cash">Cash Wallet</option><option value="savings">Savings Account</option><option value="current">Current Account</option><option value="credit">Credit Card</option></select></label>
+              <label><span>Opening Balance</span><input name="openingBalance" type="number" step="0.01" value="0" /></label>
+              <div class="form-actions"><button class="primary-btn" type="submit">Add Account</button></div>
+            </form>
+            <div id="accountList" class="list-stack"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h2>Import / Export / Backup</h2>
+            <span class="small-label">CSV, Excel (.xlsx), and full JSON backup/restore</span>
+          </div>
+          <div class="action-grid">
+            <button id="exportCsvBtn" class="secondary-btn" type="button">Export CSV</button>
+            <button id="exportXlsxBtn" class="secondary-btn" type="button">Export Excel</button>
+            <button id="exportJsonBtn" class="secondary-btn" type="button">Backup JSON</button>
+            <button id="importCsvBtn" class="secondary-btn" type="button">Import CSV</button>
+            <button id="importXlsxBtn" class="secondary-btn" type="button">Import Excel</button>
+            <button id="restoreJsonBtn" class="secondary-btn" type="button">Restore JSON</button>
+            <button id="loadDemoBtn" class="secondary-btn" type="button">Load Demo Data</button>
+            <button id="resetDataBtn" class="danger-btn" type="button">Reset All Data</button>
+          </div>
+          <input id="csvFileInput" type="file" accept=".csv" hidden />
+          <input id="xlsxFileInput" type="file" accept=".xlsx,.xls" hidden />
+          <input id="jsonFileInput" type="file" accept=".json" hidden />
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h2>Notifications & Reminders</h2>
+            <span class="small-label">Local app reminders for bills and monthly summaries</span>
+          </div>
+          <div class="action-grid">
+            <button id="enableNotificationsBtn" class="primary-btn" type="button">Enable Reminders</button>
+            <button id="testNotificationBtn" class="secondary-btn" type="button">Send Test Reminder</button>
+            <button id="syncRemindersBtn" class="secondary-btn" type="button">Refresh Bill Reminders</button>
+          </div>
+          <p class="small-label">In browser/PWA mode, reminders are checked when the app is opened or active. In the Capacitor Android app scaffold, native local notifications can be scheduled on-device.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav card glass" id="bottomNav" aria-label="Mobile navigation">
+      <button class="bottom-nav-btn active" data-section="dashboard" type="button"><span>🏠</span><small>Home</small></button>
+      <button class="bottom-nav-btn" data-section="transactions" type="button"><span>➕</span><small>Add</small></button>
+      <button class="bottom-nav-btn" data-section="cashbook" type="button"><span>💵</span><small>Cash</small></button>
+      <button class="bottom-nav-btn" data-section="reports" type="button"><span>📊</span><small>Reports</small></button>
+      <button class="bottom-nav-btn" data-section="settings" type="button"><span>⚙️</span><small>Settings</small></button>
+    </nav>
+  </div>
+
+  <div id="receiptModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card card">
+      <div class="section-header">
+        <h2>Receipt Preview</h2>
+        <button id="closeReceiptModal" class="secondary-btn" type="button">Close</button>
+      </div>
+      <img id="receiptModalImage" alt="Receipt preview" />
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+</body>
+</html>
